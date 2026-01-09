@@ -1,0 +1,76 @@
+name: Ahmed Hamam Bot
+on:
+  schedule:
+    - cron: '0 7 * * *'  # 9 صباحاً بتوقيت مصر
+    - cron: '0 14 * * *' # 4 عصراً بتوقيت مصر
+    - cron: '0 22 * * *' # 12 مساءً بتوقيت مصر
+  workflow_dispatch:     # زر التشغيل اليدوي
+
+jobs:
+  broadcast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Messages
+        shell: bash
+        run: |
+          # --- بياناتك ---
+          TOKEN="8547376425:AAGHy5gDX7gaNI9c9r2L4mdvvu7YxIObyEk"
+          CHANNEL="@AhmedMods2"
+          HEADER="🤲 <b>ادعوا لأحمد همام</b>"
+          
+          # معرفة الساعة الحالية (توقيت جرينتش)
+          HOUR=$(date +%H)
+          echo "Current Hour: $HOUR"
+          
+          # دالة الإرسال الموحدة (عشان نظبط التنسيق في كل مرة)
+          send_msg() {
+              local txt="$1"
+              curl -s -X POST "https://api.telegram.org/bot$TOKEN/sendMessage" \
+              -d "chat_id=$CHANNEL" \
+              -d "parse_mode=HTML" \
+              -d "text=$HEADER%0A%0A$txt"
+          }
+
+          # --- المنطق الزمني ---
+          if [ "$HOUR" == "07" ]; then
+              # --- ورد الصباح (20 رسالة) ---
+              for i in {1..20}; do
+                  RES=$(curl -s "https://api.aladhan.com/v1/ayah/random/ar.alafasy")
+                  TXT=$(echo $RES | jq -r '.data.text')
+                  SUR=$(echo $RES | jq -r '.data.surah.name')
+                  
+                  # التأكد من أن النص وصل سليم
+                  if [ "$TXT" != "null" ] && [ ! -z "$TXT" ]; then
+                      send_msg "☀️ <b>ورد الصباح ($i/20)</b>%0A%0A$TXT%0A%0A📖 سورة: $SUR"
+                      sleep 2
+                  fi
+              done
+
+          elif [ "$HOUR" == "14" ]; then
+              # --- ورد العصر (10 رسائل) ---
+              for i in {1..10}; do
+                  RES=$(curl -s "https://api.aladhan.com/v1/ayah/random/ar.alafasy")
+                  TXT=$(echo $RES | jq -r '.data.text')
+                  if [ "$TXT" != "null" ]; then
+                      send_msg "🌤️ <b>ورد العصر ($i/10)</b>%0A%0A$TXT"
+                      sleep 2
+                  fi
+              done
+
+          else
+              # --- أذكار المساء (أو عند التجربة اليدوية الآن) ---
+              # هنا كانت المشكلة سابقاً، وتم حلها
+              MSGS=(
+                  "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"
+                  "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ"
+                  "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ"
+                  "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ"
+                  "سُبْحَانَ اللَّهِ الْعَظِيمِ"
+              )
+              
+              for msg in "${MSGS[@]}"; do
+                  send_msg "🌙 <b>أذكار المساء</b>%0A%0A$msg"
+                  sleep 2
+              done
+          fi
+
